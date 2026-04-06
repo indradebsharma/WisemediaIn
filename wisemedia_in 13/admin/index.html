@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Wisemedia Admin Dashboard</title>
+<meta name="robots" content="noindex, nofollow"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0A2463;--sky:#0077B6;--teal:#2A9D8F;--gold:#F4A261;--accent:#E63946;--green:#22C55E;
+  --bg:#0F1117;--surface:#1A1D27;--surface2:#222536;--border:#2A2D3E;
+  --text:#E8EAF0;--text-mid:#9AA0B8;--text-light:#5A6080;
+  --radius:10px;
+}
+body{font-family:'Manrope',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* ── LOGIN ── */
+#login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px}
+.login-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:48px 40px;width:100%;max-width:400px;text-align:center}
+.login-logo{font-size:2.5rem;margin-bottom:8px}
+.login-title{font-size:1.4rem;font-weight:800;color:var(--text);margin-bottom:4px}
+.login-sub{font-size:.82rem;color:var(--text-mid);margin-bottom:32px}
+.field{text-align:left;margin-bottom:16px}
+.field label{display:block;font-size:.78rem;font-weight:700;color:var(--text-mid);margin-bottom:6px;text-transform:uppercase;letter-spacing:.07em}
+.field input{width:100%;background:var(--bg);border:1.5px solid var(--border);border-radius:8px;padding:12px 14px;color:var(--text);font-size:.9rem;font-family:inherit;outline:none;transition:border-color .2s}
+.field input:focus{border-color:var(--sky)}
+.btn-login{width:100%;padding:13px;background:var(--navy);color:#fff;border:none;border-radius:8px;font-size:.95rem;font-weight:800;cursor:pointer;transition:all .2s;margin-top:4px}
+.btn-login:hover{background:#1a3a8f}
+.login-err{color:var(--accent);font-size:.8rem;margin-top:10px;display:none}
+
+/* ── LAYOUT ── */
+#app{display:none;min-height:100vh}
+.sidebar{position:fixed;left:0;top:0;bottom:0;width:240px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:100}
+.sidebar-logo{padding:20px 20px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.sidebar-logo-icon{width:36px;height:36px;background:var(--navy);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0}
+.sidebar-logo-text{font-size:.9rem;font-weight:800;color:var(--text);line-height:1.2}
+.sidebar-logo-text span{font-size:.7rem;color:var(--text-mid);font-weight:600}
+.sidebar-nav{flex:1;padding:12px 0;overflow-y:auto}
+.nav-section{padding:8px 16px 4px;font-size:.65rem;font-weight:800;color:var(--text-light);text-transform:uppercase;letter-spacing:.1em}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 20px;font-size:.84rem;font-weight:600;color:var(--text-mid);cursor:pointer;transition:all .15s;border-left:3px solid transparent;margin:1px 0}
+.nav-item:hover{color:var(--text);background:rgba(255,255,255,.04)}
+.nav-item.active{color:#fff;background:rgba(10,36,99,.4);border-left-color:var(--sky)}
+.nav-item .icon{font-size:1rem;width:20px;text-align:center;flex-shrink:0}
+.nav-item .badge{margin-left:auto;background:var(--accent);color:#fff;font-size:.65rem;font-weight:800;padding:2px 7px;border-radius:100px}
+.sidebar-footer{padding:16px 20px;border-top:1px solid var(--border);font-size:.78rem;color:var(--text-mid)}
+.sidebar-footer .user{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.sidebar-footer .avatar{width:32px;height:32px;background:var(--navy);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:800;color:#fff;flex-shrink:0}
+.sidebar-footer .logout{color:var(--accent);cursor:pointer;font-size:.78rem;font-weight:700}
+
+.main{margin-left:240px;min-height:100vh;display:flex;flex-direction:column}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 28px;height:60px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;position:sticky;top:0;z-index:50}
+.topbar-title{font-size:1rem;font-weight:800;color:var(--text)}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.topbar-date{font-size:.78rem;color:var(--text-mid)}
+.refresh-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text-mid);padding:6px 14px;border-radius:7px;font-size:.78rem;font-weight:700;cursor:pointer;transition:all .2s;font-family:inherit}
+.refresh-btn:hover{border-color:var(--sky);color:var(--sky)}
+
+.content{flex:1;padding:28px}
+
+/* ── PANELS ── */
+.panel{display:none}
+.panel.active{display:block}
+
+/* ── STATS ── */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.stat-card.blue::before{background:var(--sky)}
+.stat-card.green::before{background:var(--green)}
+.stat-card.gold::before{background:var(--gold)}
+.stat-card.red::before{background:var(--accent)}
+.stat-card.teal::before{background:var(--teal)}
+.stat-icon{font-size:1.5rem;margin-bottom:10px}
+.stat-num{font-size:1.8rem;font-weight:800;color:var(--text);line-height:1;margin-bottom:4px}
+.stat-label{font-size:.75rem;color:var(--text-mid);font-weight:600}
+.stat-change{font-size:.72rem;font-weight:700;margin-top:6px}
+.stat-change.up{color:var(--green)}
+.stat-change.down{color:var(--accent)}
+
+/* ── TABLE ── */
+.table-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:20px}
+.table-header{padding:16px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+.table-title{font-size:.9rem;font-weight:800;color:var(--text)}
+.table-actions{display:flex;gap:8px}
+.tbl-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text-mid);padding:5px 12px;border-radius:6px;font-size:.74rem;font-weight:700;cursor:pointer;font-family:inherit;transition:all .2s}
+.tbl-btn:hover{border-color:var(--sky);color:var(--sky)}
+.tbl-btn.primary{background:var(--navy);border-color:var(--navy);color:#fff}
+.tbl-btn.primary:hover{background:#1a3a8f}
+table{width:100%;border-collapse:collapse}
+th{background:var(--surface2);padding:10px 16px;text-align:left;font-size:.72rem;font-weight:800;color:var(--text-mid);text-transform:uppercase;letter-spacing:.07em;border-bottom:1px solid var(--border)}
+td{padding:12px 16px;font-size:.83rem;color:var(--text-mid);border-bottom:1px solid var(--border)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.02);color:var(--text)}
+.badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:100px;font-size:.7rem;font-weight:700}
+.badge.green{background:rgba(34,197,94,.12);color:#22C55E}
+.badge.yellow{background:rgba(244,162,97,.12);color:#F4A261}
+.badge.red{background:rgba(230,57,70,.12);color:#E63946}
+.badge.blue{background:rgba(0,119,182,.12);color:#0077B6}
+.badge.purple{background:rgba(99,102,241,.12);color:#6366F1}
+
+/* ── SEARCH + FILTER ── */
+.filter-bar{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.search-input{flex:1;min-width:200px;background:var(--surface);border:1.5px solid var(--border);border-radius:8px;padding:9px 14px;color:var(--text);font-size:.84rem;font-family:inherit;outline:none;transition:border-color .2s}
+.search-input:focus{border-color:var(--sky)}
+.filter-select{background:var(--surface);border:1.5px solid var(--border);border-radius:8px;padding:9px 14px;color:var(--text-mid);font-size:.82rem;font-family:inherit;outline:none;cursor:pointer}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1000;display:none;align-items:center;justify-content:center;padding:24px}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto}
+.modal-title{font-size:1rem;font-weight:800;color:var(--text);margin-bottom:20px;display:flex;align-items:center;justify-content:space-between}
+.modal-close{cursor:pointer;color:var(--text-mid);font-size:1.2rem}
+.modal-field{margin-bottom:14px}
+.modal-field label{display:block;font-size:.75rem;font-weight:700;color:var(--text-mid);margin-bottom:5px;text-transform:uppercase;letter-spacing:.06em}
+.modal-field input,.modal-field select,.modal-field textarea{width:100%;background:var(--bg);border:1.5px solid var(--border);border-radius:7px;padding:10px 12px;color:var(--text);font-size:.85rem;font-family:inherit;outline:none;transition:border-color .2s}
+.modal-field input:focus,.modal-field select:focus,.modal-field textarea:focus{border-color:var(--sky)}
+.modal-field textarea{min-height:80px;resize:vertical}
+.modal-actions{display:flex;gap:10px;margin-top:20px}
+.btn-save{flex:1;padding:11px;background:var(--navy);color:#fff;border:none;border-radius:8px;font-size:.88rem;font-weight:800;cursor:pointer;transition:all .2s}
+.btn-save:hover{background:#1a3a8f}
+.btn-cancel{padding:11px 20px;background:var(--surface2);color:var(--text-mid);border:1px solid var(--border);border-radius:8px;font-size:.88rem;font-weight:700;cursor:pointer}
+
+/* ── LOADING ── */
+.loading{text-align:center;padding:40px;color:var(--text-mid);font-size:.9rem}
+.spinner{display:inline-block;width:24px;height:24px;border:3px solid var(--border);border-top-color:var(--sky);border-radius:50%;animation:spin .8s linear infinite;margin-right:8px;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── EMPTY ── */
+.empty-state{text-align:center;padding:48px 24px;color:var(--text-mid)}
+.empty-state .empty-icon{font-size:2.5rem;margin-bottom:12px}
+.empty-state p{font-size:.88rem}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  .sidebar{transform:translateX(-100%);transition:transform .3s}
+  .sidebar.open{transform:none}
+  .main{margin-left:0}
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:500px){
+  .stats-grid{grid-template-columns:1fr}
+  .content{padding:16px}
+}
+</style>
+</head>
+<body>
+
+<!-- ─── LOGIN ─── -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">🧠</div>
+    <div class="login-title">Wisemedia Admin</div>
+    <div class="login-sub">Secure access — Wisemedia team only</div>
+    <div class="field">
+      <label>Email</label>
+      <input type="email" id="login-email" placeholder="admin@wisemedia.in" autocomplete="email"/>
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"/>
+    </div>
+    <button class="btn-login" onclick="doLogin()">Sign In →</button>
+    <div class="login-err" id="login-err">Invalid credentials. Please try again.</div>
+  </div>
+</div>
+
+<!-- ─── APP ─── -->
+<div id="app">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon">🧠</div>
+      <div class="sidebar-logo-text">Wisemedia<span><br/>Admin Dashboard</span></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Overview</div>
+      <div class="nav-item active" onclick="showPanel('dashboard')" id="nav-dashboard">
+        <span class="icon">📊</span> Dashboard
+      </div>
+      <div class="nav-section">Lead Management</div>
+      <div class="nav-item" onclick="showPanel('inquiries')" id="nav-inquiries">
+        <span class="icon">📬</span> Inquiries
+        <span class="badge" id="badge-inquiries">0</span>
+      </div>
+      <div class="nav-item" onclick="showPanel('leads')" id="nav-leads">
+        <span class="icon">🎯</span> Leads (Popup)
+      </div>
+      <div class="nav-section">Programmes</div>
+      <div class="nav-item" onclick="showPanel('clients')" id="nav-clients">
+        <span class="icon">👥</span> Clients
+      </div>
+      <div class="nav-item" onclick="showPanel('partners')" id="nav-partners">
+        <span class="icon">🤝</span> Partners
+      </div>
+      <div class="nav-item" onclick="showPanel('influencers')" id="nav-influencers">
+        <span class="icon">📸</span> Influencers
+      </div>
+      <div class="nav-section">Finance</div>
+      <div class="nav-item" onclick="showPanel('payments')" id="nav-payments">
+        <span class="icon">💳</span> Payments
+      </div>
+      <div class="nav-section">Settings</div>
+      <div class="nav-item" onclick="showPanel('settings')" id="nav-settings">
+        <span class="icon">⚙️</span> Settings
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user">
+        <div class="avatar" id="user-avatar">A</div>
+        <div>
+          <div style="font-weight:700;font-size:.8rem;color:var(--text)" id="user-name">Admin</div>
+          <div id="user-email" style="font-size:.72rem">admin@wisemedia.in</div>
+        </div>
+      </div>
+      <span class="logout" onclick="doLogout()">← Sign Out</span>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-title" id="panel-title">Dashboard</div>
+      <div class="topbar-right">
+        <div class="topbar-date" id="topbar-date"></div>
+        <button class="refresh-btn" onclick="loadCurrentPanel()">⟳ Refresh</button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ── DASHBOARD ── -->
+      <div class="panel active" id="panel-dashboard">
+        <div class="stats-grid" id="stats-grid">
+          <div class="stat-card blue"><div class="stat-icon">📬</div><div class="stat-num" id="s-inquiries">—</div><div class="stat-label">Total Inquiries</div><div class="stat-change up" id="s-inquiries-new">Loading...</div></div>
+          <div class="stat-card green"><div class="stat-icon">💳</div><div class="stat-num" id="s-revenue">—</div><div class="stat-label">Total Revenue</div><div class="stat-change up" id="s-revenue-mo">This month</div></div>
+          <div class="stat-card gold"><div class="stat-icon">👥</div><div class="stat-num" id="s-clients">—</div><div class="stat-label">Active Clients</div><div class="stat-change up">All programmes</div></div>
+          <div class="stat-card teal"><div class="stat-icon">🤝</div><div class="stat-num" id="s-partners">—</div><div class="stat-label">Partners</div><div class="stat-change up">Active</div></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+          <div class="table-card">
+            <div class="table-header"><div class="table-title">🔴 New Inquiries Today</div><button class="tbl-btn primary" onclick="showPanel('inquiries')">View All</button></div>
+            <div id="recent-inquiries"><div class="loading"><span class="spinner"></span>Loading...</div></div>
+          </div>
+          <div class="table-card">
+            <div class="table-header"><div class="table-title">💳 Recent Payments</div><button class="tbl-btn primary" onclick="showPanel('payments')">View All</button></div>
+            <div id="recent-payments"><div class="loading"><span class="spinner"></span>Loading...</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── INQUIRIES ── -->
+      <div class="panel" id="panel-inquiries">
+        <div class="filter-bar">
+          <input class="search-input" id="inq-search" placeholder="🔍 Search inquiries..." oninput="filterInquiries()"/>
+          <select class="filter-select" id="inq-status" onchange="filterInquiries()">
+            <option value="">All Status</option>
+            <option value="new">New</option>
+            <option value="contacted">Contacted</option>
+            <option value="converted">Converted</option>
+            <option value="lost">Lost</option>
+          </select>
+          <select class="filter-select" id="inq-source" onchange="filterInquiries()">
+            <option value="">All Sources</option>
+            <option value="website">Website</option>
+            <option value="whatsapp">WhatsApp</option>
+            <option value="popup">Popup Offer</option>
+            <option value="referral">Referral</option>
+          </select>
+          <button class="tbl-btn primary" onclick="openModal('add-inquiry')">+ Add Inquiry</button>
+        </div>
+        <div class="table-card">
+          <div class="table-header"><div class="table-title">📬 All Inquiries</div><div id="inq-count" style="font-size:.78rem;color:var(--text-mid)">Loading...</div></div>
+          <div id="inquiries-table"><div class="loading"><span class="spinner"></span>Loading...</div></div>
+        </div>
+      </div>
+
+      <!-- ── LEADS ── -->
+      <div class="panel" id="panel-leads">
+        <div class="table-card">
+          <div class="table-header"><div class="table-title">🎯 Popup Offer Leads (Razorpay)</div></div>
+          <div id="leads-table"><div class="loading"><span class="spinner"></span>Loading...</div></div>
+        </div>
+      </div>
+
+      <!-- ── CLIENTS ── -->
+      <div class="panel" id="panel-clients">
+        <div class="filter-bar">
+          <input class="search-input" id="cli-search" placeholder="🔍 Search clients..." oninput="filterClients()"/>
+          <select class="filter-select" id="cli-plan" onchange="filterClients()">
+            <option value="">All Plans</option>
+            <option value="starter">Starter</option>
+            <option value="growth">Growth</option>
+            <option value="scale">Scale</option>
+          </select>
+          <select class="filter-select" id="cli-status" onchange="filterClients()">
+            <option value="">All Status</option>
+            <option value="active">Active</option>
+            <option value="paused">Paused</option>
+            <option value="churned">Churned</option>
+          </select>
+          <button class="tbl-btn primary" onclick="openModal('add-client')">+ Add Client</button>
+        </div>
+        <div class="table-card">
+          <div class="table-header"><div class="table-title">👥 All Clients</div></div>
+          <div id="clients-table"><div class="loading"><span class="spinner"></span>Loading...</div></div>
+        </div>
+      </div>
+
+      <!-- ── PARTNERS ── -->
+      <div class="panel" id="panel-partners">
+        <div class="filter-bar">
+          <input class="search-input" placeholder="🔍 Search partners..."/>
+          <button class="tbl-btn primary" onclick="openModal('add-partner')">+ Add Partner</button>
+        </div>
+        <div class="table-card">
+          <div class="table-header"><div class="table-title">🤝 Business Partners &amp; Franchises</div></div>
+          <div id="partners-table"><div class="loading"><span class="spinner"></span>Loading...</div></div>
+        </div>
+      </div>
+
+      <!-- ── INFLUENCERS ── -->
+      <div class="panel" id="panel-influencers">
+        <div class="filter-bar">
+          <input class="search-input" placeholder="🔍 Search influencers..."/>
+          <select class="filter-select">
+            <option>All Platforms</option>
+            <option>Instagram</option>
+            <option>YouTube</option>
+            <option>LinkedIn</option>
+          </select>
+          <button class="tbl-btn primary" onclick="openModal('add-influencer')">+ Add Influencer</button>
+        </div>
+        <div class="table-card">
+          <div class="table-header"><div class="table-title">📸 Influencer Programme</div></div>
+          <div id="influencers-table"><div class="loading"><span class="spinner"></span>Loading...</div></div>
+        </div>
+      </div>
+
+      <!-- ── PAYMENTS ── -->
+      <div class="panel" id="panel-payments">
+        <div class="filter-bar">
+          <input class="search-input" placeholder="🔍 Search payment ID or client..."/>
+          <select class="filter-select">
+            <option>All Plans</option>
+            <option>Starter Annual</option>
+            <option>Growth Annual</option>
+            <option>Scale Annual</option>
+          </select>
+        </div>
+        <div class="table-card">
+          <div class="table-header"><div class="table-title">💳 Razorpay Payments</div></div>
+          <div id="payments-table"><div class="loading"><span class="spinner"></span>Loading...</div></div>
+        </div>
+      </div>
+
+      <!-- ── SETTINGS ── -->
+      <div class="panel" id="panel-settings">
+        <div class="table-card" style="padding:28px;max-width:560px">
+          <div style="font-size:1rem;font-weight:800;color:var(--text);margin-bottom:24px">⚙️ Dashboard Settings</div>
+          <div class="modal-field">
+            <label>Supabase URL</label>
+            <input type="text" id="cfg-supa-url" placeholder="https://xxxx.supabase.co"/>
+          </div>
+          <div class="modal-field">
+            <label>Supabase Anon Key</label>
+            <input type="password" id="cfg-supa-key" placeholder="eyJ..."/>
+          </div>
+          <div class="modal-field">
+            <label>Razorpay Key ID</label>
+            <input type="text" id="cfg-rzp-key" placeholder="rzp_live_..."/>
+          </div>
+          <div class="modal-field">
+            <label>Admin Email</label>
+            <input type="email" id="cfg-admin-email" placeholder="admin@wisemedia.in"/>
+          </div>
+          <div class="modal-field">
+            <label>New Password (leave blank to keep current)</label>
+            <input type="password" id="cfg-new-pass" placeholder="New password"/>
+          </div>
+          <button class="btn-save" onclick="saveSettings()">Save Settings</button>
+          <div style="margin-top:20px;padding:16px;background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.2);border-radius:8px;font-size:.8rem;color:#22C55E" id="settings-saved" style="display:none">✓ Settings saved!</div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- ── MODALS ── -->
+<div class="modal-overlay" id="modal-overlay" onclick="if(event.target===this)closeModal()">
+
+  <!-- Add Inquiry -->
+  <div class="modal" id="modal-add-inquiry" style="display:none">
+    <div class="modal-title">📬 Add Inquiry <span class="modal-close" onclick="closeModal()">✕</span></div>
+    <div class="modal-field"><label>Name</label><input id="inq-name" placeholder="Client name"/></div>
+    <div class="modal-field"><label>Email</label><input id="inq-email" type="email" placeholder="email@example.com"/></div>
+    <div class="modal-field"><label>Phone / WhatsApp</label><input id="inq-phone" placeholder="+91 XXXXX XXXXX"/></div>
+    <div class="modal-field"><label>Business Type</label><input id="inq-biz" placeholder="e.g. Clinic, Restaurant, E-commerce"/></div>
+    <div class="modal-field"><label>Service Interested In</label>
+      <select id="inq-service">
+        <option>Website Development</option><option>SEO</option><option>Digital Marketing</option>
+        <option>WhatsApp Automation</option><option>App Development</option><option>SaaS Platform</option>
+      </select>
+    </div>
+    <div class="modal-field"><label>Source</label>
+      <select id="inq-src">
+        <option value="website">Website</option><option value="whatsapp">WhatsApp</option>
+        <option value="popup">Popup Offer</option><option value="referral">Referral</option><option value="social">Social Media</option>
+      </select>
+    </div>
+    <div class="modal-field"><label>Notes</label><textarea id="inq-notes" placeholder="Any additional details..."></textarea></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="saveInquiry()">Save Inquiry</button>
+    </div>
+  </div>
+
+  <!-- Add Client -->
+  <div class="modal" id="modal-add-client" style="display:none">
+    <div class="modal-title">👥 Add Client <span class="modal-close" onclick="closeModal()">✕</span></div>
+    <div class="modal-field"><label>Business Name</label><input id="cli-biz" placeholder="Business name"/></div>
+    <div class="modal-field"><label>Contact Name</label><input id="cli-contact" placeholder="Contact person"/></div>
+    <div class="modal-field"><label>Email</label><input id="cli-email" type="email"/></div>
+    <div class="modal-field"><label>Phone</label><input id="cli-phone"/></div>
+    <div class="modal-field"><label>Plan</label>
+      <select id="cli-plan-sel">
+        <option value="starter">Starter — ₹1,999/mo</option>
+        <option value="growth">Growth — ₹3,999/mo</option>
+        <option value="scale">Scale — ₹7,999/mo</option>
+      </select>
+    </div>
+    <div class="modal-field"><label>Billing</label>
+      <select id="cli-billing">
+        <option value="monthly">Monthly</option><option value="annual">Annual (1 month FREE)</option>
+      </select>
+    </div>
+    <div class="modal-field"><label>Start Date</label><input id="cli-start" type="date"/></div>
+    <div class="modal-field"><label>Location / City</label><input id="cli-city" placeholder="Kolkata, Siliguri..."/></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="saveClient()">Save Client</button>
+    </div>
+  </div>
+
+  <!-- Add Partner -->
+  <div class="modal" id="modal-add-partner" style="display:none">
+    <div class="modal-title">🤝 Add Partner <span class="modal-close" onclick="closeModal()">✕</span></div>
+    <div class="modal-field"><label>Partner Name</label><input id="par-name"/></div>
+    <div class="modal-field"><label>Type</label>
+      <select id="par-type">
+        <option>Business Partner</option><option>Franchise</option><option>Affiliate</option>
+      </select>
+    </div>
+    <div class="modal-field"><label>City / Region</label><input id="par-city"/></div>
+    <div class="modal-field"><label>Email</label><input id="par-email" type="email"/></div>
+    <div class="modal-field"><label>Phone</label><input id="par-phone"/></div>
+    <div class="modal-field"><label>Commission %</label><input id="par-comm" type="number" placeholder="e.g. 15"/></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="savePartner()">Save Partner</button>
+    </div>
+  </div>
+
+  <!-- Add Influencer -->
+  <div class="modal" id="modal-add-influencer" style="display:none">
+    <div class="modal-title">📸 Add Influencer <span class="modal-close" onclick="closeModal()">✕</span></div>
+    <div class="modal-field"><label>Name / Handle</label><input id="inf-name" placeholder="@username"/></div>
+    <div class="modal-field"><label>Platform</label>
+      <select id="inf-platform">
+        <option>Instagram</option><option>YouTube</option><option>LinkedIn</option><option>Twitter/X</option>
+      </select>
+    </div>
+    <div class="modal-field"><label>Followers</label><input id="inf-followers" type="number" placeholder="e.g. 25000"/></div>
+    <div class="modal-field"><label>Niche</label><input id="inf-niche" placeholder="e.g. Business, Fashion, Food"/></div>
+    <div class="modal-field"><label>Email</label><input id="inf-email" type="email"/></div>
+    <div class="modal-field"><label>WhatsApp</label><input id="inf-phone"/></div>
+    <div class="modal-field"><label>Engagement Rate %</label><input id="inf-eng" type="number" step="0.1" placeholder="e.g. 3.5"/></div>
+    <div class="modal-field"><label>Status</label>
+      <select id="inf-status">
+        <option value="prospect">Prospect</option><option value="outreach">In Outreach</option>
+        <option value="active">Active</option><option value="completed">Campaign Done</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="saveInfluencer()">Save Influencer</button>
+    </div>
+  </div>
+
+</div><!-- /modal-overlay -->
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// CONFIG — Update these after Supabase setup
+// ═══════════════════════════════════════════════════════════════════
+let SUPABASE_URL = localStorage.getItem('wm_supa_url') || 'https://hixdjpxemfdhgqvpphcp.supabase.co';
+let SUPABASE_KEY = localStorage.getItem('wm_supa_key') || 'sb_publishable_t3SxRGevQ7VIbkSs0_haGQ_AwmI9rio';
+
+// Admin credentials (hash-based for demo; use Supabase Auth in production)
+const ADMIN_CREDS = {
+  email: localStorage.getItem('wm_admin_email') || 'admin@wisemedia.in',
+  password: localStorage.getItem('wm_admin_pass') || 'Wisemedia@2025'
+};
+
+let supabase = null;
+let currentPanel = 'dashboard';
+let allInquiries = [], allClients = [], allPartners = [], allInfluencers = [], allPayments = [];
+
+// ── INIT ──────────────────────────────────────────────────────────
+function initSupabase() {
+  if (SUPABASE_URL && SUPABASE_KEY && SUPABASE_KEY.startsWith('eyJ')) {
+    try {
+      supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    } catch(e) { console.warn('Supabase init failed:', e); supabase = null; }
+  }
+}
+
+// ── LOGIN ─────────────────────────────────────────────────────────
+async function doLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pass = document.getElementById('login-pass').value;
+  const err = document.getElementById('login-err');
+
+  if (email === ADMIN_CREDS.email && pass === ADMIN_CREDS.password) {
+    localStorage.setItem('wm_admin_session', Date.now());
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    document.getElementById('user-name').textContent = 'Indradeb Sharma';
+    document.getElementById('user-email').textContent = email;
+    document.getElementById('user-avatar').textContent = 'IS';
+    document.getElementById('topbar-date').textContent = new Date().toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+    initSupabase();
+    loadDashboard();
+    err.style.display = 'none';
+  } else {
+    err.style.display = 'block';
+    document.getElementById('login-pass').value = '';
+  }
+}
+
+function doLogout() {
+  localStorage.removeItem('wm_admin_session');
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+}
+
+// Check session on load
+window.addEventListener('DOMContentLoaded', () => {
+  const session = localStorage.getItem('wm_admin_session');
+  if (session && (Date.now() - parseInt(session)) < 8 * 60 * 60 * 1000) {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    document.getElementById('user-name').textContent = 'Indradeb Sharma';
+    document.getElementById('user-email').textContent = ADMIN_CREDS.email;
+    document.getElementById('user-avatar').textContent = 'IS';
+    document.getElementById('topbar-date').textContent = new Date().toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+    initSupabase();
+    loadDashboard();
+  }
+});
+
+// ── PANELS ───────────────────────────────────────────────────────
+const PANEL_TITLES = {
+  dashboard:'📊 Dashboard',inquiries:'📬 Inquiries',leads:'🎯 Popup Leads',
+  clients:'👥 Clients',partners:'🤝 Partners',influencers:'📸 Influencers',
+  payments:'💳 Payments',settings:'⚙️ Settings'
+};
+
+function showPanel(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  document.getElementById('nav-'+id)?.classList.add('active');
+  document.getElementById('panel-title').textContent = PANEL_TITLES[id] || id;
+  currentPanel = id;
+  loadPanel(id);
+}
+
+function loadCurrentPanel() { loadPanel(currentPanel); }
+
+function loadPanel(id) {
+  switch(id) {
+    case 'dashboard': loadDashboard(); break;
+    case 'inquiries': loadInquiries(); break;
+    case 'leads': loadLeads(); break;
+    case 'clients': loadClients(); break;
+    case 'partners': loadPartners(); break;
+    case 'influencers': loadInfluencers(); break;
+    case 'payments': loadPayments(); break;
+  }
+}
+
+// ── DB HELPER ─────────────────────────────────────────────────────
+async function db(table, method='select', data=null, filters={}) {
+  if (!supabase) return getMockData(table);
+  try {
+    let q = supabase.from(table);
+    if (method === 'select') {
+      q = q.select('*').order('created_at', {ascending:false});
+      if (filters.status) q = q.eq('status', filters.status);
+      return (await q).data || [];
+    } else if (method === 'insert') {
+      return (await q.insert(data)).data;
+    } else if (method === 'update') {
+      return (await q.update(data).eq('id', filters.id)).data;
+    }
+  } catch(e) {
+    console.error('DB error:', e);
+    return getMockData(table);
+  }
+}
+
+// ── MOCK DATA (when Supabase not configured) ──────────────────────
+function getMockData(table) {
+  const mock = {
+    inquiries: [
+      {id:1,name:'Rahul Sharma',email:'rahul@abc.com',phone:'+91 98765 43210',business_type:'Restaurant',service:'Website Development',source:'website',status:'new',created_at:'2025-04-04T10:30:00Z',notes:'Wants website + online ordering'},
+      {id:2,name:'Priya Das',email:'priya@xyz.in',phone:'+91 87654 32109',business_type:'Coaching Centre',service:'SEO',source:'whatsapp',status:'contacted',created_at:'2025-04-03T14:15:00Z',notes:'Interested in local SEO package'},
+      {id:3,name:'Amit Kumar',email:'amit@biz.com',phone:'+91 76543 21098',business_type:'Real Estate',service:'Digital Marketing',source:'referral',status:'converted',created_at:'2025-04-02T09:00:00Z',notes:'Signed up for Scale plan'},
+    ],
+    payments: [
+      {id:1,customer_name:'Amit Kumar',customer_email:'amit@biz.com',plan:'Scale Annual',amount:87989,currency:'INR',status:'paid',razorpay_payment_id:'pay_abc123',created_at:'2025-04-02T09:00:00Z'},
+      {id:2,customer_name:'Sneha Roy',customer_email:'sneha@roy.in',plan:'Growth Annual',amount:43989,currency:'INR',status:'paid',razorpay_payment_id:'pay_def456',created_at:'2025-03-28T16:30:00Z'},
+    ],
+    clients: [
+      {id:1,business_name:'ABC Restaurant',contact_name:'Rahul',email:'rahul@abc.com',phone:'+91 98765 43210',plan:'growth',billing:'annual',status:'active',city:'Kolkata',start_date:'2025-03-01'},
+      {id:2,business_name:'XYZ Coaching',contact_name:'Priya',email:'priya@xyz.in',phone:'+91 87654 32109',plan:'starter',billing:'monthly',status:'active',city:'Siliguri',start_date:'2025-02-15'},
+    ],
+    partners: [
+      {id:1,name:'Sanjay Ghosh',type:'Business Partner',city:'Siliguri',email:'sanjay@g.com',phone:'+91 96415 00001',commission:15,status:'active',clients_referred:4},
+    ],
+    influencers: [
+      {id:1,name:'@fashionbySneha',platform:'Instagram',followers:45000,niche:'Fashion',email:'sneha@inf.com',phone:'+91 98001 23456',engagement_rate:4.2,status:'active'},
+    ],
+  };
+  return mock[table] || [];
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────────
+async function loadDashboard() {
+  allInquiries = await db('inquiries');
+  allPayments = await db('payments');
+  allClients = await db('clients');
+  allPartners = await db('partners');
+
+  const newInq = allInquiries.filter(i => i.status === 'new').length;
+  const totalRev = allPayments.reduce((s,p) => s + (p.amount||0), 0);
+  const moRev = allPayments.filter(p => {
+    const d = new Date(p.created_at);
+    const now = new Date();
+    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+  }).reduce((s,p) => s + (p.amount||0), 0);
+
+  document.getElementById('s-inquiries').textContent = allInquiries.length;
+  document.getElementById('s-inquiries-new').textContent = `🔴 ${newInq} new today`;
+  document.getElementById('s-revenue').textContent = '₹' + (totalRev/100).toLocaleString('en-IN');
+  document.getElementById('s-revenue-mo').textContent = '₹' + (moRev/100).toLocaleString('en-IN') + ' this month';
+  document.getElementById('s-clients').textContent = allClients.filter(c=>c.status==='active').length;
+  document.getElementById('s-partners').textContent = allPartners.length;
+  document.getElementById('badge-inquiries').textContent = newInq;
+
+  // Recent inquiries
+  const ri = document.getElementById('recent-inquiries');
+  const recent3 = allInquiries.slice(0,5);
+  if (!recent3.length) { ri.innerHTML = emptyState('No inquiries yet'); return; }
+  ri.innerHTML = `<table><thead><tr><th>Name</th><th>Service</th><th>Status</th></tr></thead><tbody>
+    ${recent3.map(i=>`<tr><td><strong style="color:var(--text)">${i.name}</strong><br/><span style="font-size:.72rem">${i.phone||''}</span></td><td>${i.service||'-'}</td><td>${statusBadge(i.status)}</td></tr>`).join('')}
+  </tbody></table>`;
+
+  // Recent payments
+  const rp = document.getElementById('recent-payments');
+  const pay3 = allPayments.slice(0,5);
+  if (!pay3.length) { rp.innerHTML = emptyState('No payments yet'); return; }
+  rp.innerHTML = `<table><thead><tr><th>Client</th><th>Plan</th><th>Amount</th></tr></thead><tbody>
+    ${pay3.map(p=>`<tr><td><strong style="color:var(--text)">${p.customer_name}</strong></td><td>${p.plan||'-'}</td><td style="color:#22C55E;font-weight:700">₹${((p.amount||0)/100).toLocaleString('en-IN')}</td></tr>`).join('')}
+  </tbody></table>`;
+}
+
+// ── INQUIRIES ─────────────────────────────────────────────────────
+async function loadInquiries() {
+  allInquiries = await db('inquiries');
+  renderInquiries(allInquiries);
+}
+
+function renderInquiries(data) {
+  const el = document.getElementById('inquiries-table');
+  document.getElementById('inq-count').textContent = data.length + ' records';
+  if (!data.length) { el.innerHTML = emptyState('No inquiries found'); return; }
+  el.innerHTML = `<div style="overflow-x:auto"><table>
+    <thead><tr><th>Date</th><th>Name</th><th>Phone</th><th>Business</th><th>Service</th><th>Source</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody>${data.map(i=>`<tr>
+      <td style="white-space:nowrap;font-size:.74rem">${fmtDate(i.created_at)}</td>
+      <td><strong style="color:var(--text)">${i.name}</strong><br/><span style="font-size:.72rem;color:var(--text-light)">${i.email||''}</span></td>
+      <td><a href="tel:${i.phone}" style="color:var(--sky);text-decoration:none">${i.phone||'-'}</a></td>
+      <td>${i.business_type||'-'}</td>
+      <td>${i.service||'-'}</td>
+      <td><span class="badge blue">${i.source||'website'}</span></td>
+      <td>${statusBadge(i.status)}</td>
+      <td><a href="https://wa.me/${(i.phone||'').replace(/\D/g,'')}?text=Hi ${encodeURIComponent(i.name)}! This is Wisemedia. Thank you for your inquiry about ${encodeURIComponent(i.service||'our services')}." target="_blank" style="color:#25D366;font-weight:700;font-size:.75rem;text-decoration:none">💬 WA</a></td>
+    </tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+function filterInquiries() {
+  const q = document.getElementById('inq-search').value.toLowerCase();
+  const st = document.getElementById('inq-status').value;
+  const src = document.getElementById('inq-source').value;
+  const filtered = allInquiries.filter(i =>
+    (!q || [i.name,i.email,i.phone,i.business_type,i.service].some(v=>(v||'').toLowerCase().includes(q))) &&
+    (!st || i.status === st) &&
+    (!src || i.source === src)
+  );
+  renderInquiries(filtered);
+}
+
+async function saveInquiry() {
+  const data = {
+    name: document.getElementById('inq-name').value,
+    email: document.getElementById('inq-email').value,
+    phone: document.getElementById('inq-phone').value,
+    business_type: document.getElementById('inq-biz').value,
+    service: document.getElementById('inq-service').value,
+    source: document.getElementById('inq-src').value,
+    notes: document.getElementById('inq-notes').value,
+    status: 'new',
+    created_at: new Date().toISOString(),
+  };
+  await db('inquiries','insert',data);
+  closeModal();
+  loadInquiries();
+}
+
+// ── LEADS ─────────────────────────────────────────────────────────
+async function loadLeads() {
+  const data = await db('payments');
+  const el = document.getElementById('leads-table');
+  if (!data.length) { el.innerHTML = emptyState('No popup leads yet. Razorpay payments will appear here.'); return; }
+  el.innerHTML = `<div style="overflow-x:auto"><table>
+    <thead><tr><th>Date</th><th>Customer</th><th>Email</th><th>Phone</th><th>Plan</th><th>Amount</th><th>Payment ID</th><th>Status</th></tr></thead>
+    <tbody>${data.map(p=>`<tr>
+      <td style="font-size:.74rem;white-space:nowrap">${fmtDate(p.created_at)}</td>
+      <td><strong style="color:var(--text)">${p.customer_name}</strong></td>
+      <td style="font-size:.78rem">${p.customer_email||'-'}</td>
+      <td><a href="tel:${p.customer_phone}" style="color:var(--sky);text-decoration:none">${p.customer_phone||'-'}</a></td>
+      <td><span class="badge purple">${p.plan||'-'}</span></td>
+      <td style="color:#22C55E;font-weight:800">₹${((p.amount||0)).toLocaleString('en-IN')}</td>
+      <td><code style="font-size:.7rem;background:rgba(255,255,255,.06);padding:2px 8px;border-radius:4px">${p.razorpay_payment_id||'-'}</code></td>
+      <td>${statusBadge(p.status||'paid')}</td>
+    </tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+// ── CLIENTS ───────────────────────────────────────────────────────
+async function loadClients() {
+  allClients = await db('clients');
+  renderClients(allClients);
+}
+
+function renderClients(data) {
+  const el = document.getElementById('clients-table');
+  if (!data.length) { el.innerHTML = emptyState('No clients yet'); return; }
+  el.innerHTML = `<div style="overflow-x:auto"><table>
+    <thead><tr><th>Business</th><th>Contact</th><th>Plan</th><th>Billing</th><th>City</th><th>Since</th><th>Status</th></tr></thead>
+    <tbody>${data.map(c=>`<tr>
+      <td><strong style="color:var(--text)">${c.business_name}</strong></td>
+      <td>${c.contact_name||'-'}<br/><span style="font-size:.72rem;color:var(--text-light)">${c.email||''}</span></td>
+      <td><span class="badge ${c.plan==='scale'?'red':c.plan==='growth'?'blue':'purple'}">${c.plan||'-'}</span></td>
+      <td style="font-size:.78rem">${c.billing==='annual'?'🎁 Annual':'Monthly'}</td>
+      <td style="font-size:.8rem">${c.city||'-'}</td>
+      <td style="font-size:.76rem;white-space:nowrap">${c.start_date?new Date(c.start_date).toLocaleDateString('en-IN'):'-'}</td>
+      <td>${statusBadge(c.status)}</td>
+    </tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+function filterClients() {
+  const q = document.getElementById('cli-search').value.toLowerCase();
+  const plan = document.getElementById('cli-plan').value;
+  const st = document.getElementById('cli-status').value;
+  const filtered = allClients.filter(c=>
+    (!q||[c.business_name,c.contact_name,c.city].some(v=>(v||'').toLowerCase().includes(q)))&&
+    (!plan||c.plan===plan)&&(!st||c.status===st)
+  );
+  renderClients(filtered);
+}
+
+async function saveClient() {
+  const data = {
+    business_name:document.getElementById('cli-biz').value,
+    contact_name:document.getElementById('cli-contact').value,
+    email:document.getElementById('cli-email').value,
+    phone:document.getElementById('cli-phone').value,
+    plan:document.getElementById('cli-plan-sel').value,
+    billing:document.getElementById('cli-billing').value,
+    start_date:document.getElementById('cli-start').value,
+    city:document.getElementById('cli-city').value,
+    status:'active',created_at:new Date().toISOString(),
+  };
+  await db('clients','insert',data);
+  closeModal(); loadClients();
+}
+
+// ── PARTNERS ──────────────────────────────────────────────────────
+async function loadPartners() {
+  allPartners = await db('partners');
+  const el = document.getElementById('partners-table');
+  if (!allPartners.length) { el.innerHTML = emptyState('No partners yet'); return; }
+  el.innerHTML = `<div style="overflow-x:auto"><table>
+    <thead><tr><th>Name</th><th>Type</th><th>City</th><th>Email</th><th>Commission</th><th>Clients Referred</th><th>Status</th></tr></thead>
+    <tbody>${allPartners.map(p=>`<tr>
+      <td><strong style="color:var(--text)">${p.name}</strong></td>
+      <td><span class="badge blue">${p.type}</span></td>
+      <td>${p.city||'-'}</td>
+      <td style="font-size:.8rem">${p.email||'-'}</td>
+      <td style="color:var(--gold);font-weight:700">${p.commission||0}%</td>
+      <td style="font-weight:700;color:var(--text)">${p.clients_referred||0}</td>
+      <td>${statusBadge(p.status)}</td>
+    </tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+async function savePartner() {
+  const data = {
+    name:document.getElementById('par-name').value,
+    type:document.getElementById('par-type').value,
+    city:document.getElementById('par-city').value,
+    email:document.getElementById('par-email').value,
+    phone:document.getElementById('par-phone').value,
+    commission:parseFloat(document.getElementById('par-comm').value)||0,
+    status:'active',clients_referred:0,created_at:new Date().toISOString(),
+  };
+  await db('partners','insert',data);
+  closeModal(); loadPartners();
+}
+
+// ── INFLUENCERS ───────────────────────────────────────────────────
+async function loadInfluencers() {
+  allInfluencers = await db('influencers');
+  const el = document.getElementById('influencers-table');
+  if (!allInfluencers.length) { el.innerHTML = emptyState('No influencers yet'); return; }
+  el.innerHTML = `<div style="overflow-x:auto"><table>
+    <thead><tr><th>Handle</th><th>Platform</th><th>Followers</th><th>Niche</th><th>Engagement</th><th>Contact</th><th>Status</th></tr></thead>
+    <tbody>${allInfluencers.map(i=>`<tr>
+      <td><strong style="color:var(--text)">${i.name}</strong></td>
+      <td><span class="badge ${i.platform==='Instagram'?'red':i.platform==='YouTube'?'red':'blue'}">${i.platform}</span></td>
+      <td style="font-weight:700">${(i.followers||0).toLocaleString()}</td>
+      <td>${i.niche||'-'}</td>
+      <td style="color:var(--green);font-weight:700">${i.engagement_rate||0}%</td>
+      <td style="font-size:.78rem">${i.email||''}</td>
+      <td>${statusBadge(i.status)}</td>
+    </tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+async function saveInfluencer() {
+  const data = {
+    name:document.getElementById('inf-name').value,
+    platform:document.getElementById('inf-platform').value,
+    followers:parseInt(document.getElementById('inf-followers').value)||0,
+    niche:document.getElementById('inf-niche').value,
+    email:document.getElementById('inf-email').value,
+    phone:document.getElementById('inf-phone').value,
+    engagement_rate:parseFloat(document.getElementById('inf-eng').value)||0,
+    status:document.getElementById('inf-status').value,
+    created_at:new Date().toISOString(),
+  };
+  await db('influencers','insert',data);
+  closeModal(); loadInfluencers();
+}
+
+// ── PAYMENTS ──────────────────────────────────────────────────────
+async function loadPayments() {
+  allPayments = await db('payments');
+  const el = document.getElementById('payments-table');
+  if (!allPayments.length) { el.innerHTML = emptyState('No payments recorded yet'); return; }
+  const total = allPayments.reduce((s,p)=>s+(p.amount||0),0);
+  el.innerHTML = `<div style="padding:16px 20px;background:rgba(34,197,94,.06);border-bottom:1px solid var(--border);display:flex;gap:24px">
+    <div><div style="font-size:1.4rem;font-weight:800;color:#22C55E">₹${total.toLocaleString('en-IN')}</div><div style="font-size:.74rem;color:var(--text-mid)">Total Collected</div></div>
+    <div><div style="font-size:1.4rem;font-weight:800;color:var(--sky)">${allPayments.length}</div><div style="font-size:.74rem;color:var(--text-mid)">Transactions</div></div>
+  </div>
+  <div style="overflow-x:auto"><table>
+    <thead><tr><th>Date</th><th>Customer</th><th>Plan</th><th>Amount</th><th>Payment ID</th><th>Status</th></tr></thead>
+    <tbody>${allPayments.map(p=>`<tr>
+      <td style="font-size:.74rem;white-space:nowrap">${fmtDate(p.created_at)}</td>
+      <td><strong style="color:var(--text)">${p.customer_name}</strong><br/><span style="font-size:.72rem">${p.customer_email||''}</span></td>
+      <td><span class="badge purple">${p.plan||'-'}</span></td>
+      <td style="color:#22C55E;font-weight:800;font-size:.95rem">₹${(p.amount||0).toLocaleString('en-IN')}</td>
+      <td><code style="font-size:.7rem;background:rgba(255,255,255,.06);padding:2px 8px;border-radius:4px">${p.razorpay_payment_id||'-'}</code></td>
+      <td>${statusBadge(p.status)}</td>
+    </tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+// ── SETTINGS ──────────────────────────────────────────────────────
+function saveSettings() {
+  const url = document.getElementById('cfg-supa-url').value.trim();
+  const key = document.getElementById('cfg-supa-key').value.trim();
+  const rzp = document.getElementById('cfg-rzp-key').value.trim();
+  const email = document.getElementById('cfg-admin-email').value.trim();
+  const pass = document.getElementById('cfg-new-pass').value;
+  if (url) { localStorage.setItem('wm_supa_url', url); SUPABASE_URL = url; }
+  if (key) { localStorage.setItem('wm_supa_key', key); SUPABASE_KEY = key; }
+  if (rzp) localStorage.setItem('wm_rzp_key', rzp);
+  if (email) { localStorage.setItem('wm_admin_email', email); }
+  if (pass) { localStorage.setItem('wm_admin_pass', pass); }
+  initSupabase();
+  document.getElementById('settings-saved').style.display = 'block';
+  setTimeout(()=>document.getElementById('settings-saved').style.display='none', 3000);
+}
+
+// ── MODALS ────────────────────────────────────────────────────────
+function openModal(id) {
+  document.querySelectorAll('.modal').forEach(m=>m.style.display='none');
+  document.getElementById('modal-'+id).style.display='block';
+  document.getElementById('modal-overlay').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  document.querySelectorAll('.modal').forEach(m=>m.style.display='none');
+}
+
+// ── HELPERS ───────────────────────────────────────────────────────
+function statusBadge(s) {
+  const map = {new:'red',contacted:'yellow',converted:'green',lost:'red',active:'green',paused:'yellow',churned:'red',paid:'green',failed:'red',prospect:'yellow',outreach:'blue',completed:'purple'};
+  return `<span class="badge ${map[s]||'blue'}">${s||'—'}</span>`;
+}
+
+function fmtDate(d) {
+  if (!d) return '-';
+  return new Date(d).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+}
+
+function emptyState(msg) {
+  return `<div class="empty-state"><div class="empty-icon">📭</div><p>${msg}</p></div>`;
+}
+
+// Preload settings fields
+document.addEventListener('DOMContentLoaded', () => {
+  const s = document.getElementById('cfg-supa-url');
+  if (s) s.value = localStorage.getItem('wm_supa_url') || '';
+  const k = document.getElementById('cfg-supa-key');
+  if (k) k.value = localStorage.getItem('wm_supa_key') || '';
+  const r = document.getElementById('cfg-rzp-key');
+  if (r) r.value = localStorage.getItem('wm_rzp_key') || '';
+  const e = document.getElementById('cfg-admin-email');
+  if (e) e.value = localStorage.getItem('wm_admin_email') || 'admin@wisemedia.in';
+});
+</script>
+</body>
+</html>

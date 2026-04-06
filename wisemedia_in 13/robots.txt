@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+
+Disallow: /nav_snippet.txt
+Disallow: /footer_snippet.txt
+Disallow: /nav_footer.html
+Disallow: /admin/
+
+Sitemap: https://wisemedia.in/sitemap.xml

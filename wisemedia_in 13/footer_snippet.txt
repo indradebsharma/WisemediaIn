@@ -1,0 +1,86 @@
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-grid">
+        <!-- Brand -->
+        <div>
+          <div class="footer-logo">
+            <img src="images/logo.png" alt="Wisemedia Digital Agency India" style="filter:brightness(0) invert(1)"/>
+          </div>
+          <p class="footer-desc">India's trusted digital agency — websites, apps, SaaS platforms, SEO &amp; automation that generate real business results. Serving businesses across West Bengal &amp; pan-India.</p>
+          <div class="footer-socials">
+            <a href="https://www.linkedin.com/company/wisemedia-in" target="_blank" class="footer-social-btn" aria-label="LinkedIn">in</a>
+            <a href="https://twitter.com/wisemedia_in" target="_blank" class="footer-social-btn" aria-label="Twitter">tw</a>
+            <a href="https://www.instagram.com/wisemedia.in" target="_blank" class="footer-social-btn" aria-label="Instagram">ig</a>
+            <a href="https://www.youtube.com/@wisemedia" target="_blank" class="footer-social-btn" aria-label="YouTube">yt</a>
+          </div>
+        </div>
+        <!-- Services -->
+        <div>
+          <div class="footer-col-title">Services</div>
+          <a href="index.html#services" class="footer-link">Web Development</a>
+          <a href="index.html#services" class="footer-link">App Development</a>
+          <a href="index.html#services" class="footer-link">Digital Marketing</a>
+          <a href="index.html#services" class="footer-link">SaaS Solutions</a>
+          <a href="index.html#services" class="footer-link">Automation &amp; AI</a>
+          <a href="index.html#services" class="footer-link">SEO Services</a>
+        </div>
+        <!-- Company -->
+        <div>
+          <div class="footer-col-title">Company</div>
+          <a href="index.html#why" class="footer-link">About Us</a>
+          <a href="pricing.html" class="footer-link">Pricing</a>
+          <a href="index.html#results" class="footer-link">Case Studies</a>
+          <a href="index.html#contact" class="footer-link">Contact Us</a>
+          <a href="digital-agency-malda.html" class="footer-link">Digital Agency Malda</a>
+          <a href="web-design-malda.html" class="footer-link">Web Design Malda</a>
+          <a href="privacy.html" class="footer-link">Privacy Policy</a>
+          <a href="terms.html" class="footer-link">Terms of Service</a>
+          <a href="refund.html" class="footer-link">Refund Policy</a>
+          <a href="sitemap.xml" class="footer-link">Sitemap</a>
+        </div>
+        <!-- Contact -->
+        <div>
+          <div class="footer-col-title">Contact Us</div>
+          <p class="footer-link">📍 West Bengal, India</p>
+          <a href="mailto:hello@wisemedia.in" class="footer-link">📧 hello@wisemedia.in</a>
+          <a href="https://wisemedia.in" class="footer-link">🌐 wisemedia.in</a>
+          <a href="https://wa.me/919999999999" target="_blank" class="footer-link">💬 WhatsApp Us</a>
+          <a href="tel:+919999999999" class="footer-link">📞 +91 99999 99999</a>
+          <div style="margin-top:16px">
+            <a href="index.html#cta" class="btn-accent" style="font-size:.82rem;padding:10px 20px">Book Free Call</a>
+          </div>
+        </div>
+      </div>
+      <!-- Footer bottom SEO strip -->
+      <div style="padding:20px 0 16px;border-top:1px solid rgba(255,255,255,.06);margin-top:0">
+        <p style="color:rgba(255,255,255,.25);font-size:.72rem;line-height:1.6;text-align:center">
+          Digital Agency India | Web Design West Bengal | SEO Services India | Website Development India | App Development India | Digital Marketing West Bengal
+        </p>
+      </div>
+      <div class="footer-bottom">
+        <div class="footer-copy">© 2025 Wisemedia. All rights reserved. Founded by <span style="color:rgba(255,255,255,.6)">Indradeb Sharma</span> · West Bengal, India.</div>
+        <div class="footer-legal">
+          <a href="privacy.html">Privacy Policy</a>
+          <a href="terms.html">Terms of Service</a>
+          <a href="refund.html">Refund Policy</a>
+          <a href="sitemap.xml">Sitemap</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- SHARED JS -->
+  <script>
+    function toggleMenu(){
+      document.getElementById('mobileMenu').classList.toggle('open');
+    }
+    window.addEventListener('scroll',()=>{
+      document.getElementById('mainNav').classList.toggle('scrolled', window.scrollY > 20);
+    });
+    const revEls = document.querySelectorAll('.reveal');
+    const obs = new IntersectionObserver((entries)=>{
+      entries.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('visible'); obs.unobserve(e.target); } });
+    },{threshold:0.08, rootMargin:'0px 0px -40px 0px'});
+    revEls.forEach(el=>obs.observe(el));
+  </script>
